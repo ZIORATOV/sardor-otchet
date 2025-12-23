@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Отчет SARDOR</title>
+    <style>
+        :root { --primary: #e67e22; --bg: #fdfaf6; } /* Оранжевый цвет для отличия */
+        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 10px; display: flex; justify-content: center; }
+        .card { width: 100%; max-width: 400px; background: white; border-radius: 15px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); box-sizing: border-box; }
+        h2 { text-align: center; color: var(--primary); margin: 0 0 20px 0; }
+        .row { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #555; }
+        input { width: 100%; height: 45px; padding: 0 12px; font-size: 16px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; outline: none; }
+        input:focus { border-color: var(--primary); }
+        .res-box { background: #fff5eb; border: 2px solid var(--primary); border-radius: 10px; padding: 15px; text-align: center; margin: 20px 0; }
+        .res-val { font-size: 24px; font-weight: bold; color: #d35400; }
+        button { width: 100%; height: 50px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.98); opacity: 0.9; }
+        button:disabled { background: #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📊 ОТЧЕТ: SARDOR</h2>
+    
+    <div class="row">
+        <label>Дата отчета</label>
+        <input type="date" id="date">
+    </div>
+
+    <div class="row">
+        <label>Остаток на начало</label>
+        <input type="number" id="bal" placeholder="0" inputmode="decimal">
+    </div>
+
+    <div class="row">
+        <label>Приход товара (+)</label>
+        <input type="number" id="in" placeholder="0" inputmode="decimal">
+    </div>
+
+    <div class="row">
+        <label>Выгрузка (-)</label>
+        <input type="number" id="out" placeholder="0" inputmode="decimal">
+    </div>
+
+    <div class="res-box">
+        <div style="font-size: 12px; color: #888;">ФИНАЛЬНЫЙ ОСТАТОК</div>
+        <div class="res-val" id="total">0</div>
+    </div>
+
+    <button id="sendBtn" onclick="send()">Отправить в Telegram</button>
+</div>
+
+<script>
+    document.getElementById('date').valueAsDate = new Date();
+
+    function calc() {
+        const b = parseFloat(document.getElementById('bal').value) || 0;
+        const i = parseFloat(document.getElementById('in').value) || 0;
+        const o = parseFloat(document.getElementById('out').value) || 0;
+        const sum = b + i - o;
+        document.getElementById('total').innerText = sum.toLocaleString('ru-RU');
+        return { b, i, o, sum };
+    }
+
+    document.querySelectorAll('input').forEach(el => el.addEventListener('input', calc));
+
+    async function send() {
+        const d = calc();
+        const date = document.getElementById('date').value;
+        const btn = document.getElementById('sendBtn');
+        
+        // Используем проверенный токен и ID чата
+        const token = "8171844733:AAEf_3xH5VhOwjFcWUlmBGP0L3PJ___GIfU";
+        const chat = "-1005001813097";
+
+        const msg = `📦 *ОТЧЕТ: SARDOR*\n` +
+                    `📅 *Дата:* ${date}\n` +
+                    `━━━━━━━━━━━━━━\n` +
+                    `💰 *Начало:* ${d.b.toLocaleString('ru-RU')}\n` +
+                    `📥 *Приход:* +${d.i.toLocaleString('ru-RU')}\n` +
+                    `📤 *Выгрузка:* -${d.o.toLocaleString('ru-RU')}\n` +
+                    `━━━━━━━━━━━━━━\n` +
+                    `✅ *ИТОГО:* ${d.sum.toLocaleString('ru-RU')}`;
+
+        btn.disabled = true;
+        btn.innerText = "Отправка...";
+
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chat, text: msg, parse_mode: 'Markdown' })
+            });
+            const resData = await res.json();
+
+            if (resData.ok) {
+                alert("✅ Отчет Сардора успешно отправлен!");
+                document.getElementById('in').value = '';
+                document.getElementById('out').value = '';
+                calc();
+            } else {
+                alert("❌ Ошибка: " + resData.description);
+            }
+        } catch (e) {
+            alert("❌ Ошибка сети.");
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Отправить в Telegram";
+        }
+    }
+</script>
+
+</body>
+</html>
